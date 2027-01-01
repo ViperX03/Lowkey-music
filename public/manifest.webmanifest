@@ -1,0 +1,17 @@
+{
+  "name": "LOWKEY \u2014 Audio Institution",
+  "short_name": "LOWKEY",
+  "description": "Local-first Digital Brutalist music player with parametric EQ, Track DNA, synchronized lyrics, and LOWKEY REWIND.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0E0E0D",
+  "theme_color": "#0E0E0D",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
