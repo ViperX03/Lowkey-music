@@ -13,6 +13,9 @@ jobs:
   build-android-apk:
     name: Compile Android APK
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lowkey-app
 
     steps:
       - name: Checkout repository
@@ -61,11 +64,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: LOWKEY-Android-APK
-          path: release-apk/LOWKEY-Android.apk
+          path: lowkey-app/release-apk/LOWKEY-Android.apk
           retention-days: 30
 
       - name: Attach APK to GitHub Release (on version tags)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: release-apk/LOWKEY-Android.apk
+          files: lowkey-app/release-apk/LOWKEY-Android.apk
