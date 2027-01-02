@@ -10,6 +10,13 @@ export interface ParsedAudioMeta {
   format: string;
 }
 
+export interface AudioAnalysisResult {
+  waveformPeaks: number[];
+  bpm: number;
+  energy: 'low' | 'mid' | 'high';
+  mood: 'chill' | 'dark' | 'energetic';
+}
+
 export function parseLrc(lrcText: string): LyricLine[] {
   const lines: LyricLine[] = [];
   const regex = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
@@ -61,19 +68,15 @@ function extractApicDataUrl(bytes: Uint8Array): string | undefined {
     mime += String.fromCharCode(bytes[idx]);
     idx++;
   }
-  idx++; // skip null terminator after MIME
-  idx++; // skip picture type byte
+  idx += 2; // null terminator + picture type
 
-  // skip description string
   if (encoding === 1 || encoding === 2) {
     while (idx + 1 < bytes.length && !(bytes[idx] === 0 && bytes[idx + 1] === 0)) {
       idx += 2;
     }
     idx += 2;
   } else {
-    while (idx < bytes.length && bytes[idx] !== 0) {
-      idx++;
-    }
+    while (idx < bytes.length && bytes[idx] !== 0) idx++;
     idx++;
   }
 
@@ -99,12 +102,11 @@ export async function parseAudioFileMetadata(file: File): Promise<ParsedAudioMet
   };
 
   try {
-    // Inspect first 512KB for ID3v2 header
     const slice = await file.slice(0, 524288).arrayBuffer();
     const bytes = new Uint8Array(slice);
 
     if (bytes.length > 10 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) {
-      const version = bytes[3]; // 3 or 4
+      const version = bytes[3];
       const tagSize =
         ((bytes[6] & 0x7f) << 21) |
         ((bytes[7] & 0x7f) << 14) |
@@ -132,7 +134,7 @@ export async function parseAudioFileMetadata(file: File): Promise<ParsedAudioMet
             : (bytes[offset + 4] << 24) |
               (bytes[offset + 5] << 16) |
               (bytes[offset + 6] << 8) |
-              bytes[offset + 7];
+              (bytes[offset + 7]);
 
         if (frameSize <= 0 || offset + 10 + frameSize > bytes.length) break;
         const payload = bytes.slice(offset + 10, offset + 10 + frameSize);
@@ -160,7 +162,7 @@ export async function parseAudioFileMetadata(file: File): Promise<ParsedAudioMet
       }
     }
   } catch {
-    // Gracefully keep filename-derived metadata
+    // Keep filename-derived tags
   }
 
   return meta;
@@ -178,4 +180,117 @@ export function probeAudioDuration(audioUrl: string): Promise<number> {
     audio.onerror = () => done(0);
     audio.src = audioUrl;
   });
+}
+
+/**
+ * Decodes local audio buffer (capped safely for speed) to extract:
+ *  - 64-bar barcode waveform peaks
+ *  - Estimated BPM via onset peak interval histogram
+ *  - RMS Energy classification (low / mid / high)
+ */
+export async function analyzeLocalAudioFile(file: File): Promise<AudioAnalysisResult | null> {
+  // Skip huge (>40MB) files from full client decode so mobile RAM stays safe
+  if (file.size > 40 * 1024 * 1024) return null;
+
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return null;
+
+    const ctx = new AudioCtx();
+    try {
+      const arrayBuf = await file.arrayBuffer();
+      const audioBuf = await ctx.decodeAudioData(arrayBuf.slice(0));
+      const chan = audioBuf.getChannelData(0);
+      const sr = audioBuf.sampleRate;
+
+      // 1. 64-bar waveform peaks
+      const buckets = 64;
+      const step = Math.max(1, Math.floor(chan.length / buckets));
+      const rawPeaks: number[] = [];
+      let globalMax = 0.001;
+      let rmsSum = 0;
+      let rmsCount = 0;
+
+      for (let b = 0; b < buckets; b++) {
+        let peak = 0;
+        const start = b * step;
+        const end = Math.min(chan.length, start + step);
+        const stride = Math.max(1, Math.floor((end - start) / 250));
+        for (let i = start; i < end; i += stride) {
+          const v = Math.abs(chan[i]);
+          if (v > peak) peak = v;
+          rmsSum += v * v;
+          rmsCount++;
+        }
+        rawPeaks.push(peak);
+        if (peak > globalMax) globalMax = peak;
+      }
+      const waveformPeaks = rawPeaks.map((p) => Number(Math.max(0.1, p / globalMax).toFixed(3)));
+      const rms = Math.sqrt(rmsSum / Math.max(1, rmsCount));
+      const energy: 'low' | 'mid' | 'high' = rms > 0.22 ? 'high' : rms > 0.12 ? 'mid' : 'low';
+
+      // 2. Fast onset-based BPM estimation on middle 25 seconds
+      const winStart = Math.min(chan.length - 1, Math.floor(chan.length * 0.2));
+      const winLen = Math.min(chan.length - winStart, Math.floor(sr * 25));
+      const hop = Math.max(1, Math.floor(sr * 0.02)); // 20ms frames
+      const envelopes: number[] = [];
+
+      for (let i = winStart; i + hop < winStart + winLen; i += hop) {
+        let e = 0;
+        for (let j = 0; j < hop; j += 4) {
+          const s = chan[i + j];
+          e += s * s;
+        }
+        envelopes.push(Math.sqrt(e / (hop / 4)));
+      }
+
+      const avgEnv = envelopes.reduce((a, b) => a + b, 0) / Math.max(1, envelopes.length);
+      const threshold = avgEnv * 1.42;
+      const peakFrames: number[] = [];
+      let lastPeak = -15;
+
+      for (let i = 1; i < envelopes.length - 1; i++) {
+        if (
+          envelopes[i] > threshold &&
+          envelopes[i] >= envelopes[i - 1] &&
+          envelopes[i] >= envelopes[i + 1] &&
+          i - lastPeak >= 12 // min 240ms between beats (~250 BPM max)
+        ) {
+          peakFrames.push(i);
+          lastPeak = i;
+        }
+      }
+
+      const bpmCounts = new Map<number, number>();
+      for (let i = 1; i < peakFrames.length; i++) {
+        const dtSec = (peakFrames[i] - peakFrames[i - 1]) * 0.02;
+        if (dtSec <= 0) continue;
+        let bpm = 60 / dtSec;
+        while (bpm < 72) bpm *= 2;
+        while (bpm > 168) bpm /= 2;
+        const rounded = Math.round(bpm / 2) * 2;
+        bpmCounts.set(rounded, (bpmCounts.get(rounded) || 0) + 1);
+      }
+
+      let bestBpm = 110;
+      let bestCount = 0;
+      bpmCounts.forEach((count, bpm) => {
+        if (count > bestCount) {
+          bestCount = count;
+          bestBpm = bpm;
+        }
+      });
+
+      const mood: 'chill' | 'dark' | 'energetic' =
+        energy === 'high' || bestBpm >= 122 ? 'energetic' : energy === 'low' ? 'chill' : 'dark';
+
+      return { waveformPeaks, bpm: bestBpm, energy, mood };
+    } finally {
+      await ctx.close().catch(() => {});
+    }
+  } catch {
+    return null;
+  }
 }

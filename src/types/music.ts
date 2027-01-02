@@ -3,28 +3,56 @@ export interface LyricLine {
   text: string;
 }
 
+export interface TrackMarker {
+  id: string;
+  time: number;
+  label: string;
+}
+
+export type TrackSource = 'local' | 'demo' | 'audius' | 'radio';
+
 export interface Track {
   id: string;
+  source: TrackSource;
   title: string;
   artist: string;
   album: string;
   year: string;
   genre: string;
-  duration: number; // seconds
-  format: string; // e.g., 'FLAC', 'MP3', 'WAV', 'SYNTH WAV'
+  duration: number; // seconds (0 for live radio)
+  format: string; // FLAC, MP3, WAV, AUDIUS 320, LIVE STREAM
   sampleRate?: string;
   bitrate?: string;
   fileSize?: number;
   bpm?: number;
+  energy?: 'low' | 'mid' | 'high';
   mood?: 'dark' | 'energetic' | 'chill' | 'cinematic' | 'minimal';
   artworkUrl?: string;
   audioUrl: string;
   lyrics: LyricLine[];
+  markers?: TrackMarker[];
+  waveformPeaks?: number[]; // 64 normalized 0..1 amplitude bars
   isDemo?: boolean;
+  isLive?: boolean;
   isFavorite?: boolean;
   addedAt: number;
   playCount: number;
   lastPlayedAt?: number;
+  stationCountry?: string;
+  stationTags?: string;
+}
+
+export interface RadioStation {
+  stationuuid: string;
+  name: string;
+  url_resolved: string;
+  favicon: string;
+  country: string;
+  countrycode: string;
+  tags: string;
+  codec: string;
+  bitrate: number;
+  clickcount: number;
 }
 
 export interface Playlist {
@@ -86,6 +114,8 @@ export interface CustomStudioSettings {
   bgOpacity: number; // 0 to 0.45
   bgBlur: number; // 0 to 24px
   grainAmount: number; // 0 to 0.25
+  tactileClicks: boolean;
+  audiusApiKey: string;
   userName: string;
   userHandle: string;
   userBio: string;
@@ -93,6 +123,8 @@ export interface CustomStudioSettings {
 
 export type EQPresetName =
   | 'Flat'
+  | 'Laptop Speakers'
+  | 'Earphones / IEM'
   | 'Bass Boost'
   | 'Vocal'
   | 'Acoustic'
@@ -102,15 +134,41 @@ export type EQPresetName =
 
 export interface EQState {
   preset: EQPresetName;
-  bands: [number, number, number, number, number]; // 60Hz, 230Hz, 910Hz, 3.6kHz, 14kHz (-12 to +12 dB)
+  bands: [number, number, number, number, number]; // 60Hz, 230Hz, 910Hz, 3.6kHz, 14kHz (-12..+12 dB)
   replayGain: boolean;
   crossfadeSec: number;
+}
+
+export interface FXState {
+  reverbMix: number; // 0..0.85
+  bassExciter: number; // 0..1 (sub harmonic saturation)
+  tapeWarmth: number; // 0..1 (analog lowpass roll-off)
+  vinylPitchLink: boolean; // when true, preservesPitch = false (real slowed/nightcore pitch shift)
+  playbackRate: number; // 0.65..1.45
+}
+
+export interface AmbientState {
+  rain: number; // 0..1
+  vinyl: number; // 0..1
+  tapeHiss: number; // 0..1
+  brownNoise: number; // 0..1
+}
+
+export type QueueSlotId = 'main' | 'hype' | 'late-night' | 'radio';
+
+export interface QueueSlot {
+  id: QueueSlotId;
+  label: string;
+  tracks: Track[];
+  currentIndex: number;
 }
 
 export type NavTab =
   | 'library'
   | 'now-playing'
   | 'lyrics'
+  | 'radio'
+  | 'discover'
   | 'ai'
   | 'intelligence'
   | 'studio';

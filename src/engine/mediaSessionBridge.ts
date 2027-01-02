@@ -38,7 +38,7 @@ class MediaSessionBridge {
           if (typeof details.seekTime === 'number') handlers.onSeekTo(details.seekTime);
         });
       } catch {
-        // unsupported action in browser
+        // unsupported action
       }
     }
   }
@@ -58,7 +58,7 @@ class MediaSessionBridge {
           artwork,
         });
       } catch {
-        // ignore native plugin errors on unsupported devices
+        // ignore
       }
     }
 

@@ -12,12 +12,14 @@ if (!fs.existsSync(manifestPath)) {
 let manifest = fs.readFileSync(manifestPath, 'utf8');
 
 const permissions = [
+  '<uses-permission android:name="android.permission.INTERNET" />',
   '<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
   '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />',
   '<uses-permission android:name="android.permission.WAKE_LOCK" />',
   '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
   '<uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />',
   '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+  '<uses-permission android:name="android.permission.VIBRATE" />',
 ];
 
 for (const perm of permissions) {
@@ -27,8 +29,13 @@ for (const perm of permissions) {
   }
 }
 
+// Allow cleartext HTTP radio streams on Android
+if (!manifest.includes('android:usesCleartextTraffic')) {
+  manifest = manifest.replace('<application', '<application android:usesCleartextTraffic="true"');
+}
+
 fs.writeFileSync(manifestPath, manifest, 'utf8');
-console.log('[LOWKEY] Patched AndroidManifest.xml with background audio & media permissions.');
+console.log('[LOWKEY] Patched AndroidManifest.xml with background audio, radio & haptics permissions.');
 
 if (fs.existsSync(stylesPath)) {
   let styles = fs.readFileSync(stylesPath, 'utf8');

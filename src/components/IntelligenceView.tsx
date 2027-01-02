@@ -53,7 +53,6 @@ export const IntelligenceView: React.FC<IntelligenceViewProps> = ({
       topArtist: topArtists[0]?.[0] || null,
       topTrack: topTracks[0] || null,
       topGenre: topGenres[0]?.[0] || null,
-      topArtists: topArtists.slice(0, 5),
       hourBuckets,
       peakHour,
     };
@@ -77,17 +76,14 @@ export const IntelligenceView: React.FC<IntelligenceViewProps> = ({
       headline: stats.topTrack ? stats.topTrack.title : 'INSUFFICIENT DATA',
       sub: stats.topTrack
         ? `${stats.topTrack.artist} · Replayed ${stats.topTrack.count} time(s).`
-        : 'Play more local tracks so LOWKEY REWIND can verify your #1 track without fabricating stats.',
+        : 'Play more tracks so LOWKEY REWIND can verify your #1 track honestly without fabricating stats.',
     },
     {
       kicker: 'SIGNATURE ARTIST & ERA',
       headline: stats.topArtist || 'STILL DISCOVERING',
       sub: stats.topGenre
-        ? `Primary sonic territory: ${stats.topGenre}. Peak listening hour: ${String(stats.peakHour).padStart(
-            2,
-            '0'
-          )}:00.`
-        : `Library currently holds ${tracks.length} indexed tracks.`,
+        ? `Primary sonic territory: ${stats.topGenre}. Peak listening hour: ${String(stats.peakHour).padStart(2, '0')}:00.`
+        : `Local vault holds ${tracks.length} indexed tracks.`,
     },
   ];
 
@@ -101,7 +97,6 @@ export const IntelligenceView: React.FC<IntelligenceViewProps> = ({
     ctx.fillStyle = theme.canvas;
     ctx.fillRect(0, 0, 1080, 1920);
 
-    // Swiss outer frame & hairline rules
     ctx.strokeStyle = theme.borderGrid;
     ctx.lineWidth = 4;
     ctx.strokeRect(64, 64, 952, 1792);
@@ -151,7 +146,7 @@ export const IntelligenceView: React.FC<IntelligenceViewProps> = ({
     ctx.fillText('LOWKEY', 108, 1760);
     ctx.font = '500 26px monospace';
     ctx.fillStyle = theme.inkSecondary;
-    ctx.fillText(`CURATED BY ${userName.toUpperCase()} // 100% LOCAL`, 310, 1758);
+    ctx.fillText(`CURATED BY ${userName.toUpperCase()} // V2.0`, 310, 1758);
 
     const link = document.createElement('a');
     link.download = `LOWKEY-REWIND-${year}.png`;
@@ -166,26 +161,24 @@ export const IntelligenceView: React.FC<IntelligenceViewProps> = ({
       <div className="lk-view-header">
         <div>
           <div className="mono" style={{ fontSize: 11, color: 'var(--accent-signal)', marginBottom: 8 }}>
-            05 // LISTENING INTELLIGENCE & ANNUAL RECAP
+            07 // LISTENING INTELLIGENCE & ANNUAL RECAP
           </div>
           <h1 className="lk-display-title">REWIND & LOGS</h1>
         </div>
-
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button className="lk-btn lk-btn-primary" onClick={exportRewindPng}>
-            <Download size={14} /> EXPORT 1080×1920 CARD
+            <Download size={13} /> EXPORT 1080×1920 CARD
           </button>
           <button className="lk-btn" onClick={onWipeHistory}>
-            <Trash2 size={14} /> WIPE HISTORY
+            <Trash2 size={13} /> WIPE HISTORY
           </button>
         </div>
       </div>
 
-      {/* KPI Grid */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
           borderBottom: '1px solid var(--border-grid)',
         }}
       >
@@ -193,35 +186,32 @@ export const IntelligenceView: React.FC<IntelligenceViewProps> = ({
           ['LOGGED PLAYS', String(stats.totalPlays)],
           ['TOTAL TIME', stats.totalMinutes > 0 ? `${stats.totalMinutes}m` : `${stats.totalSeconds}s`],
           ['UNIQUE ARTISTS', String(stats.uniqueArtists)],
-          ['SKIPS RECORDED', String(stats.skips)],
-          ['LOCAL LIBRARY', `${tracks.length} TRACKS`],
+          ['SKIPS', String(stats.skips)],
+          ['LOCAL VAULT', `${tracks.length} TRK`],
         ].map(([label, val]) => (
           <div
             key={label}
             style={{
-              padding: '20px 24px',
+              padding: '18px 22px',
               borderRight: '1px solid var(--border-grid)',
               borderBottom: '1px solid var(--border-grid)',
             }}
           >
-            <div className="mono lk-muted" style={{ fontSize: 10, marginBottom: 8 }}>
-              {label}
-            </div>
-            <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em' }}>{val}</div>
+            <div className="mono lk-muted" style={{ fontSize: 10, marginBottom: 7 }}>{label}</div>
+            <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.03em' }}>{val}</div>
           </div>
         ))}
       </div>
 
-      <div className="lk-section-pad" style={{ display: 'grid', gap: 24 }}>
-        {/* Interactive LOWKEY REWIND Story Deck */}
+      <div className="lk-section-pad" style={{ display: 'grid', gap: 22 }}>
         <section
           style={{
             border: '1px solid var(--border-grid)',
             background: 'var(--bg-surface)',
-            padding: 28,
+            padding: 26,
             display: 'flex',
             flexDirection: 'column',
-            gap: 16,
+            gap: 14,
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -229,38 +219,26 @@ export const IntelligenceView: React.FC<IntelligenceViewProps> = ({
               {slides[slideIdx].kicker} ({slideIdx + 1}/{slides.length})
             </span>
             <div style={{ display: 'flex', gap: 6 }}>
-              <button
-                className="lk-icon-btn"
-                onClick={() => setSlideIdx((i) => (i - 1 + slides.length) % slides.length)}
-              >
-                <ChevronLeft size={15} />
+              <button className="lk-icon-btn" onClick={() => setSlideIdx((i) => (i - 1 + slides.length) % slides.length)}>
+                <ChevronLeft size={14} />
               </button>
-              <button
-                className="lk-icon-btn"
-                onClick={() => setSlideIdx((i) => (i + 1) % slides.length)}
-              >
-                <ChevronRight size={15} />
+              <button className="lk-icon-btn" onClick={() => setSlideIdx((i) => (i + 1) % slides.length)}>
+                <ChevronRight size={14} />
               </button>
             </div>
           </div>
 
-          <div
-            className="serif"
-            style={{ fontSize: 'clamp(2.2rem, 5vw, 4rem)', lineHeight: 0.98, letterSpacing: '-0.02em' }}
-          >
+          <div className="serif" style={{ fontSize: 'clamp(2.1rem, 4.8vw, 3.8rem)', lineHeight: 0.98 }}>
             {slides[slideIdx].headline}
           </div>
-          <div className="lk-muted" style={{ fontSize: 15, maxWidth: 620 }}>
-            {slides[slideIdx].sub}
-          </div>
+          <div className="lk-muted" style={{ fontSize: 14.5, maxWidth: 620 }}>{slides[slideIdx].sub}</div>
         </section>
 
-        {/* 24-Hour Activity Histogram */}
-        <section style={{ border: '1px solid var(--border-grid)', padding: 20 }}>
+        <section style={{ border: '1px solid var(--border-grid)', padding: 18 }}>
           <div className="mono" style={{ fontSize: 11, marginBottom: 14 }}>
             LISTENING HOURS DISTRIBUTION (00:00 — 23:00)
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(24, 1fr)', gap: 4, height: 96, alignItems: 'end' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(24, 1fr)', gap: 4, height: 92, alignItems: 'end' }}>
             {stats.hourBuckets.map((count, hr) => (
               <div
                 key={hr}
@@ -272,10 +250,7 @@ export const IntelligenceView: React.FC<IntelligenceViewProps> = ({
               />
             ))}
           </div>
-          <div
-            className="mono lk-muted"
-            style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, marginTop: 8 }}
-          >
+          <div className="mono lk-muted" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, marginTop: 8 }}>
             <span>00:00</span>
             <span>06:00</span>
             <span>12:00</span>

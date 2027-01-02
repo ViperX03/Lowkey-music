@@ -1,7 +1,7 @@
 {
   "name": "LOWKEY \u2014 Audio Institution",
   "short_name": "LOWKEY",
-  "description": "Local-first Digital Brutalist music player with parametric EQ, Track DNA, synchronized lyrics, and LOWKEY REWIND.",
+  "description": "Digital Brutalist music platform with local FLAC vault, live FX rack, ambient soundscapes, global radio, Audius streaming, LRCLIB synced lyrics, and Desk Console.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0E0E0D",

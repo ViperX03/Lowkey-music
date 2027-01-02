@@ -12,8 +12,8 @@ function encodeWav(samples: Float32Array, sampleRate: number): Blob {
   writeStr(8, 'WAVE');
   writeStr(12, 'fmt ');
   view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, 1, true); // Mono
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
   view.setUint32(24, sampleRate, true);
   view.setUint32(28, sampleRate * 2, true);
   view.setUint16(32, 2, true);
@@ -30,6 +30,24 @@ function encodeWav(samples: Float32Array, sampleRate: number): Blob {
   return new Blob([buffer], { type: 'audio/wav' });
 }
 
+function computePeaks(samples: Float32Array, buckets = 64): number[] {
+  const peaks: number[] = [];
+  const step = Math.max(1, Math.floor(samples.length / buckets));
+  let maxPeak = 0.001;
+  for (let b = 0; b < buckets; b++) {
+    let peak = 0;
+    const start = b * step;
+    const end = Math.min(samples.length, start + step);
+    for (let i = start; i < end; i += 8) {
+      const a = Math.abs(samples[i]);
+      if (a > peak) peak = a;
+    }
+    peaks.push(peak);
+    if (peak > maxPeak) maxPeak = peak;
+  }
+  return peaks.map((p) => Number(Math.max(0.12, p / maxPeak).toFixed(3)));
+}
+
 function makeBrutalistCover(label: string, code: string, bg: string, fg: string, accent: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
     <rect width="600" height="600" fill="${bg}"/>
@@ -44,51 +62,48 @@ function makeBrutalistCover(label: string, code: string, bg: string, fg: string,
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
-function synthSubBassPulse(durationSec = 24, sampleRate = 22050): string {
+function synthSubBassPulse(durationSec = 24, sampleRate = 22050): { url: string; peaks: number[] } {
   const len = durationSec * sampleRate;
   const data = new Float32Array(len);
-  const bassNotes = [55, 55, 65.41, 49, 55, 55, 73.42, 61.74]; // A1, C2, G1, D2, B1
-  const beatDur = 0.5; // 120 BPM
+  const bassNotes = [55, 55, 65.41, 49, 55, 55, 73.42, 61.74];
+  const beatDur = 0.48; // 125 BPM
 
   for (let i = 0; i < len; i++) {
     const t = i / sampleRate;
     const beatIdx = Math.floor(t / beatDur);
     const beatPos = (t % beatDur) / beatDur;
     const note = bassNotes[Math.floor(beatIdx / 2) % bassNotes.length];
+    const dropBoost = t > 8 && t < 18 ? 1.25 : 0.78;
 
-    // Kick drum transient
     const kickEnv = Math.exp(-beatPos * 14);
     const kickFreq = 42 + 120 * Math.exp(-beatPos * 28);
-    const kick = Math.sin(2 * Math.PI * kickFreq * t) * kickEnv * 0.45;
+    const kick = Math.sin(2 * Math.PI * kickFreq * t) * kickEnv * 0.44 * dropBoost;
 
-    // Distorted sub-bass
     const bassEnv = Math.exp(-beatPos * 3.5);
     const rawBass = Math.sin(2 * Math.PI * note * t) + 0.35 * Math.sin(4 * Math.PI * note * t);
-    const bass = Math.tanh(rawBass * 1.8) * bassEnv * 0.36;
+    const bass = Math.tanh(rawBass * 1.9) * bassEnv * 0.34 * dropBoost;
 
-    // Metallic industrial hi-hat on off-beats
     const hatPos = ((t + beatDur * 0.5) % beatDur) / beatDur;
     const noise = Math.sin(i * 12.9898) * 43758.5453;
     const hat = ((noise - Math.floor(noise)) * 2 - 1) * Math.exp(-hatPos * 35) * 0.08;
 
-    // Dark lead arp every 2nd bar
     const arpFreq = note * 4 * (beatIdx % 4 === 3 ? 1.5 : 1.0);
     const arp = Math.sin(2 * Math.PI * arpFreq * t) * Math.exp(-beatPos * 6) * 0.14;
 
     const fade = Math.min(1, t / 0.4, (durationSec - t) / 1.2);
-    data[i] = (kick + bass + hat + arp) * fade;
+    data[i] = Math.max(-0.98, Math.min(0.98, (kick + bass + hat + arp) * fade));
   }
-  return URL.createObjectURL(encodeWav(data, sampleRate));
+  return { url: URL.createObjectURL(encodeWav(data, sampleRate)), peaks: computePeaks(data) };
 }
 
-function synthConcreteAmbient(durationSec = 26, sampleRate = 22050): string {
+function synthConcreteAmbient(durationSec = 26, sampleRate = 22050): { url: string; peaks: number[] } {
   const len = durationSec * sampleRate;
   const data = new Float32Array(len);
   const chords = [
-    [130.81, 196.0, 246.94, 293.66], // Cmaj9
-    [110.0, 164.81, 220.0, 261.63],  // Am7
-    [146.83, 220.0, 261.63, 329.63], // Dm9
-    [98.0, 146.83, 196.0, 246.94],   // G6
+    [130.81, 196.0, 246.94, 293.66],
+    [110.0, 164.81, 220.0, 261.63],
+    [146.83, 220.0, 261.63, 329.63],
+    [98.0, 146.83, 196.0, 246.94],
   ];
 
   for (let i = 0; i < len; i++) {
@@ -97,19 +112,18 @@ function synthConcreteAmbient(durationSec = 26, sampleRate = 22050): string {
     let sum = 0;
     for (let k = 0; k < chord.length; k++) {
       const detune = 1 + (k - 1.5) * 0.0025;
-      const lfo = 0.75 + 0.25 * Math.sin(2 * Math.PI * (0.18 + k * 0.07) * t);
+      const lfo = 0.72 + 0.28 * Math.sin(2 * Math.PI * (0.2 + k * 0.07) * t);
       sum += Math.sin(2 * Math.PI * chord[k] * detune * t) * lfo * 0.17;
     }
-    // Gentle crystalline pulse
     const pulsePos = t % 1.625;
-    const bell = Math.sin(2 * Math.PI * chord[3] * 2 * t) * Math.exp(-pulsePos * 3.2) * 0.12;
+    const bell = Math.sin(2 * Math.PI * chord[3] * 2 * t) * Math.exp(-pulsePos * 3.2) * 0.14;
     const fade = Math.min(1, t / 1.2, (durationSec - t) / 1.8);
     data[i] = (sum + bell) * fade;
   }
-  return URL.createObjectURL(encodeWav(data, sampleRate));
+  return { url: URL.createObjectURL(encodeWav(data, sampleRate)), peaks: computePeaks(data) };
 }
 
-function synthAnalogTape(durationSec = 22, sampleRate = 22050): string {
+function synthAnalogTape(durationSec = 22, sampleRate = 22050): { url: string; peaks: number[] } {
   const len = durationSec * sampleRate;
   const data = new Float32Array(len);
   const melody = [220, 261.63, 293.66, 329.63, 293.66, 261.63, 196.0, 220];
@@ -131,14 +145,19 @@ function synthAnalogTape(durationSec = 22, sampleRate = 22050): string {
     const fade = Math.min(1, t / 0.8, (durationSec - t) / 1.4);
     data[i] = (rhodes + sub) * fade;
   }
-  return URL.createObjectURL(encodeWav(data, sampleRate));
+  return { url: URL.createObjectURL(encodeWav(data, sampleRate)), peaks: computePeaks(data) };
 }
 
 export function createDemoTracks(): Track[] {
   const now = Date.now();
+  const s1 = synthSubBassPulse();
+  const s2 = synthConcreteAmbient();
+  const s3 = synthAnalogTape();
+
   return [
     {
       id: 'demo-iron-monolith',
+      source: 'demo',
       title: 'Iron Monolith (Sub-Bass Test)',
       artist: 'LOWKEY LABS',
       album: 'REFERENCE ARCHIVE 01',
@@ -148,25 +167,32 @@ export function createDemoTracks(): Track[] {
       format: 'PCM WAV',
       sampleRate: '22.05 kHz',
       bitrate: '352 kbps',
-      bpm: 120,
+      bpm: 125,
+      energy: 'high',
       mood: 'energetic',
-      artworkUrl: makeBrutalistCover('MONOLITH', 'REF-01 // 120 BPM', '#111110', '#F2F0EA', '#FF4429'),
-      audioUrl: synthSubBassPulse(),
+      artworkUrl: makeBrutalistCover('MONOLITH', 'REF-01 // 125 BPM', '#111110', '#F2F0EA', '#FF4429'),
+      audioUrl: s1.url,
+      waveformPeaks: s1.peaks,
+      markers: [
+        { id: 'm1', time: 8.0, label: 'MAIN DROP' },
+        { id: 'm2', time: 18.0, label: 'OUTRO CUT' },
+      ],
       isDemo: true,
       isFavorite: true,
       addedAt: now - 3000,
       playCount: 0,
       lyrics: [
         { time: 0.5, text: 'Signal locked — PCM direct path active.' },
-        { time: 4.0, text: 'Sub-bass pulse calibrated at 55 Hz.' },
-        { time: 8.5, text: 'Open the 5-band EQ in Now Playing to sculpt the low end.' },
-        { time: 13.0, text: 'Zero compression. Zero streaming middlemen.' },
-        { time: 17.5, text: 'Import your own FLAC, WAV, or MP3 files in Library.' },
-        { time: 21.0, text: 'LOWKEY // Reference Signal 01.' },
+        { time: 4.0, text: 'Try Slowed + Reverb or Bass Exciter in 02 DECK.' },
+        { time: 8.0, text: 'Main drop hits — watch the barcode waveform.' },
+        { time: 13.0, text: 'Layer Rain or Vinyl Crackle underneath in Ambient Mixer.' },
+        { time: 18.0, text: 'Import your own FLAC, WAV, or MP3 files in Library.' },
+        { time: 21.0, text: 'LOWKEY v2.0 // Reference Signal 01.' },
       ],
     },
     {
       id: 'demo-swiss-concrete',
+      source: 'demo',
       title: 'Swiss Concrete (Ambient Pad)',
       artist: 'ARCHIVAL GRID',
       album: 'BRUTALIST ROOMS',
@@ -177,9 +203,12 @@ export function createDemoTracks(): Track[] {
       sampleRate: '22.05 kHz',
       bitrate: '352 kbps',
       bpm: 74,
+      energy: 'low',
       mood: 'chill',
       artworkUrl: makeBrutalistCover('CONCRETE', 'REF-02 // 74 BPM', '#C8C6BE', '#141413', '#1D4ED8'),
-      audioUrl: synthConcreteAmbient(),
+      audioUrl: s2.url,
+      waveformPeaks: s2.peaks,
+      markers: [{ id: 'm3', time: 13.0, label: 'CHORD SHIFT' }],
       isDemo: true,
       isFavorite: false,
       addedAt: now - 2000,
@@ -187,12 +216,13 @@ export function createDemoTracks(): Track[] {
       lyrics: [
         { time: 1.0, text: 'Quiet architecture for intentional listening.' },
         { time: 6.5, text: 'Harmonic ninths suspended in negative space.' },
-        { time: 13.0, text: 'Switch to Paper or Concrete theme inside Studio.' },
+        { time: 13.0, text: 'Tap DESK CONSOLE for full-screen Braun standby mode.' },
         { time: 19.5, text: 'Every hairline rule holds the silence in place.' },
       ],
     },
     {
       id: 'demo-analog-tape',
+      source: 'demo',
       title: 'Midnight Mastering Reel',
       artist: 'TAPE STUDY IV',
       album: 'ANALOG SESSIONS',
@@ -203,17 +233,19 @@ export function createDemoTracks(): Track[] {
       sampleRate: '22.05 kHz',
       bitrate: '352 kbps',
       bpm: 87,
+      energy: 'mid',
       mood: 'dark',
       artworkUrl: makeBrutalistCover('TAPE IV', 'REF-03 // 87 BPM', '#1C1915', '#EAE0CC', '#D97706'),
-      audioUrl: synthAnalogTape(),
+      audioUrl: s3.url,
+      waveformPeaks: s3.peaks,
       isDemo: true,
       isFavorite: false,
       addedAt: now - 1000,
       playCount: 0,
       lyrics: [
         { time: 0.8, text: 'Warm tape wow drifting through midnight speakers.' },
-        { time: 6.0, text: 'Attach memories to any track in Personal Journal.' },
-        { time: 12.0, text: 'All play history stays 100% private on your device.' },
+        { time: 6.0, text: 'Tune into Global Radio or Audius Discover anytime.' },
+        { time: 12.0, text: 'Fetch synced lyrics in one click via LRCLIB.' },
         { time: 17.5, text: 'End of reference reel.' },
       ],
     },

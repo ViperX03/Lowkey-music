@@ -1,57 +1,21 @@
-# LOWKEY — Local-First Digital Brutalist Music Platform
+# LOWKEY v2.0 — The Digital Brutalist Music Institution
 
-**LOWKEY** is a local-first music player engineered around **Swiss editorial grids**, **Digital Brutalism**, and a real **Web Audio PCM signal chain** — wrapped with **Capacitor 8** + **GitHub Actions** so you can build an installable **Android APK** in the cloud for free without installing Android Studio.
+**LOWKEY v2.0** combines a high-craft local lossless audio vault, live DSP sound design, synthesized ambient soundscapes, global live radio, ad-free Audius online streaming, auto-fetched synced lyrics, and a full-screen Braun-inspired Desk Console — compiling automatically to both a **Windows/Desktop PWA** and a native **Android APK** via GitHub Actions.
 
----
+## What's Inside v2.0
 
-## Included Features
+- **01 LIBRARY:** Local FLAC/WAV/MP3/M4A/OGG/Opus vault (IndexedDB) with **Auto-BPM & Energy detection**, **Swiss Contact-Sheet Album Wall toggle**, **Built-In Tag & Cover Art Editor**, **Local Seamless Radio**, and **1080×1920 Mixtape Liner-Note Poster PNG export**.
+- **02 DECK:** **True Barcode Waveform Scrubber**, **Drop Markers & A-B Section Looping**, **Live Audio FX Rack** (*Slowed + Reverb* via real Web Audio ConvolverNode + pitch-linked speed, *Sped Up*, *Bass Exciter*, *Tape Warmth*), **5-Band EQ with Per-Device Profiles** (*Laptop Speakers, Earphones/IEM, Bass Boost, Flat, Vocal, Acoustic, Classical, Electronic*), **Ambient Soundscape Layer Mixer** (*Rain, Vinyl Crackle, Tape Hiss, Brown Noise*), Track DNA, and Personal Music Journal.
+- **03 LYRICS:** Click-to-seek editorial lyrics stage with **One-Tap Auto-Fetch Synced Lyrics via LRCLIB** (free, open, saved offline to your vault) + local `.lrc` upload.
+- **04 RADIO:** **Global Live Internet Radio** via Radio Browser API (country & genre filters, multi-mirror failover, saved stations, live ON AIR indicator) + **Local Seamless Radio**.
+- **05 DISCOVER:** **Free 320 kbps Online Streaming** via the open Audius API (Trending, Underground, Genre filters, Live Search).
+- **06 LOWKEY AI:** On-device natural-language & Push-to-Talk command engine supporting Slowed + Reverb, Rain/Vinyl ambience, `120+ BPM` filters, Desk Console, Radio, Playlists, and Sleep Timer.
+- **07 REWIND:** Private listening analytics, 24-hour distribution chart, interactive LOWKEY REWIND story, and 1080×1920 PNG export.
+- **08 STUDIO:** 8 architectural themes (*Midnight, Paper, Concrete, Monochrome, Analog, Studio, Archive, Minimal*), custom backgrounds with **Contrast Guard**, **Tactile Hardware Clicks & Android Haptics**, optional Audius API key, and **Export/Restore Sync JSON** to sync playlists, journal, radio favorites, and stats between laptop and phone.
+- **GLOBAL EXTRAS:** **Full-Screen Desk Console / Standby Mode** (tabular digital clock + live canvas oscilloscope) and **4 Independent Queue Slots** (*MAIN, HYPE, NIGHT, RADIO*).
 
-- **Digital Brutalist Design System:** 8 built-in architectural themes (*Midnight, Paper, Concrete, Monochrome, Analog, Studio, Archive, Minimal*), sharp 0px geometry, 1px hairline Swiss grids, tabular numerals, and an automatic **Contrast Guard** scrim for custom uploaded backgrounds.
-- **Local Audio Vault (IndexedDB):** Import your own **FLAC, WAV, MP3, OGG, M4A, Opus** files and `.lrc` sidecars. Files persist across restarts with automatic ID3v2 tag + embedded album artwork parsing.
-- **Precision Audio Engine:** Real 5-band parametric EQ (60Hz–14kHz) with 6 presets, real-time 24-bar PCM frequency visualizer, ReplayGain (`-14 LUFS`), crossfade, playback speed control, and Smart Sleep Timer.
-- **Native Android Background Audio & Lock-Screen Controls:** Wired via `@capgo/capacitor-media-session` (Android foreground media playback service) + Web Media Session API fallback.
-- **Synchronized Editorial Lyrics:** Click-to-seek `.lrc` playback with auto-scrolling serif stage.
-- **LOWKEY AI (100% On-Device):** Natural-language library control + Push-to-Talk voice input with explicit mic indicator.
-- **Listening Intelligence & LOWKEY REWIND:** Private local play logs, 24-hour listening histogram, interactive Rewind story, and a **1080×1920 PNG share card exporter**.
-- **Personal Music Journal:** Attach timestamped notes and memories to any track.
+## Updating Your Existing GitHub Repo
 
----
-
-## How to Get Your Downloadable Android APK (Zero Android Studio Needed)
-
-1. **Create a new GitHub repository** (e.g., `lowkey-music`) and upload/push all files from this folder to the `main` branch:
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial LOWKEY v1.0 release"
-   git branch -M main
-   git remote add origin https://github.com/<your-username>/lowkey-music.git
-   git push -u origin main
-   ```
-2. **Open the `Actions` tab on GitHub.**
-   The workflow **Build LOWKEY Android APK** starts automatically (or click **Run workflow** manually). It compiles the React/TypeScript app, scaffolds & patches Android via Capacitor 8, and runs `./gradlew assembleDebug` on GitHub's cloud servers (~3 minutes).
-3. **Download & install your APK:**
-   Click the completed workflow run → scroll to **Artifacts** → download **`LOWKEY-Android-APK`**, unzip `LOWKEY-Android.apk`, transfer it to your Android phone, and install.
-
-*(Bonus: pushing a version tag like `git tag v1.0.0 && git push origin v1.0.0` automatically creates a GitHub Release with `LOWKEY-Android.apk` attached.)*
-
----
-
-## Run Locally on Desktop / Web (Requires Node.js 22+)
-
-```bash
-npm install
-npm run dev
-```
-
-Open the local URL in your browser to test immediately with the 3 built-in synthesized PCM WAV reference tracks or drop your own music folders onto the window.
-
-### Optional: Build APK Locally (If You Have Android Studio + JDK 21)
-
-```bash
-npm install
-npm run build
-npm run cap:init
-cd android && ./gradlew assembleDebug
-```
-The compiled APK will be at `android/app/build/outputs/apk/debug/app-debug.apk`.
+Extract `lowkey-app-v2.zip`, copy all files inside `lowkey-app-v2/` over your existing repo folder, and push to `main`. GitHub Actions will automatically:
+1. Compile a fresh **`LOWKEY-Android.apk`** (via `.github/workflows/build-apk.yml`).
+2. Redeploy your laptop web/PWA app to **GitHub Pages** (via `.github/workflows/deploy-web.yml`).

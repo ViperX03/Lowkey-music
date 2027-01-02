@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Mic, MicOff, Send, Sparkles } from 'lucide-react';
 import type { AIMessage } from '../types/music';
+import { triggerTactileClick } from '../engine/tactile';
 
 interface LowkeyAIViewProps {
   messages: AIMessage[];
@@ -8,12 +9,15 @@ interface LowkeyAIViewProps {
 }
 
 const SUGGESTIONS = [
-  'Play something energetic',
+  'Turn on slowed and reverb',
+  'Add rain sound',
+  'Play 120+ bpm tracks',
+  'Open desk console',
   'Play something similar to this song',
   'Make a chill playlist',
-  'Find songs I haven\'t listened to',
+  'Open live radio',
   'Stop music after 30 minutes',
-  'What song is currently playing?',
+  'Reset effects',
 ];
 
 export const LowkeyAIView: React.FC<LowkeyAIViewProps> = ({ messages, onSendPrompt }) => {
@@ -24,6 +28,7 @@ export const LowkeyAIView: React.FC<LowkeyAIViewProps> = ({ messages, onSendProm
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim()) return;
+    triggerTactileClick();
     onSendPrompt(input.trim());
     setInput('');
   };
@@ -34,7 +39,7 @@ export const LowkeyAIView: React.FC<LowkeyAIViewProps> = ({ messages, onSendProm
       (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognitionLike }).webkitSpeechRecognition;
 
     if (!SpeechRec) {
-      setMicNote('Voice input requires Chrome/Android Web Speech API support. Type your command below.');
+      setMicNote('Voice input requires Chrome/Android Web Speech API. Type your command below.');
       return;
     }
 
@@ -54,9 +59,7 @@ export const LowkeyAIView: React.FC<LowkeyAIViewProps> = ({ messages, onSendProm
       rec.onresult = (event) => {
         const transcript = event.results?.[0]?.[0]?.transcript;
         setListening(false);
-        if (transcript) {
-          onSendPrompt(transcript);
-        }
+        if (transcript) onSendPrompt(transcript);
       };
       rec.onerror = () => {
         setListening(false);
@@ -75,7 +78,7 @@ export const LowkeyAIView: React.FC<LowkeyAIViewProps> = ({ messages, onSendProm
       <div className="lk-view-header">
         <div>
           <div className="mono" style={{ fontSize: 11, color: 'var(--accent-signal)', marginBottom: 8 }}>
-            04 // LOCAL ON-DEVICE COMMAND ENGINE (ZERO CLOUD TRACKING)
+            06 // ON-DEVICE COMMAND ENGINE (DSP · AMBIENT · BPM · LIBRARY)
           </div>
           <h1 className="lk-display-title">LOWKEY AI</h1>
         </div>
@@ -83,18 +86,17 @@ export const LowkeyAIView: React.FC<LowkeyAIViewProps> = ({ messages, onSendProm
           className={`lk-btn ${listening ? 'lk-btn-accent' : 'lk-btn-primary'}`}
           onClick={triggerPushToTalk}
         >
-          {listening ? <MicOff size={14} /> : <Mic size={14} />}
+          {listening ? <MicOff size={13} /> : <Mic size={13} />}
           {listening ? 'LISTENING (MIC ACTIVE)' : 'PUSH TO TALK'}
         </button>
       </div>
 
-      {/* Prompt suggestions */}
       <div
         style={{
           display: 'flex',
           flexWrap: 'wrap',
-          gap: 8,
-          padding: '14px 28px',
+          gap: 7,
+          padding: '12px 28px',
           borderBottom: '1px solid var(--border-grid)',
         }}
       >
@@ -102,8 +104,8 @@ export const LowkeyAIView: React.FC<LowkeyAIViewProps> = ({ messages, onSendProm
           <button
             key={s}
             className="lk-btn"
-            style={{ padding: '7px 11px', fontSize: 11 }}
-            onClick={() => onSendPrompt(s)}
+            style={{ padding: '6px 10px', fontSize: 10.5 }}
+            onClick={() => { triggerTactileClick(); onSendPrompt(s); }}
           >
             <Sparkles size={11} /> {s}
           </button>
@@ -124,10 +126,9 @@ export const LowkeyAIView: React.FC<LowkeyAIViewProps> = ({ messages, onSendProm
         </div>
       )}
 
-      {/* Message log */}
       <div
         className="lk-section-pad"
-        style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14 }}
+        style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}
       >
         {messages.map((m) => (
           <div
@@ -136,7 +137,7 @@ export const LowkeyAIView: React.FC<LowkeyAIViewProps> = ({ messages, onSendProm
               maxWidth: 720,
               alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
               border: '1px solid var(--border-grid)',
-              padding: '14px 16px',
+              padding: '13px 15px',
               background: m.role === 'user' ? 'var(--bg-inverse)' : 'var(--bg-surface)',
               color: m.role === 'user' ? 'var(--bg-canvas)' : 'var(--ink-primary)',
             }}
@@ -146,7 +147,7 @@ export const LowkeyAIView: React.FC<LowkeyAIViewProps> = ({ messages, onSendProm
               style={{
                 fontSize: 10,
                 opacity: 0.7,
-                marginBottom: 6,
+                marginBottom: 5,
                 display: 'flex',
                 justifyContent: 'space-between',
                 gap: 16,
@@ -159,30 +160,29 @@ export const LowkeyAIView: React.FC<LowkeyAIViewProps> = ({ messages, onSendProm
                 </span>
               )}
             </div>
-            <div style={{ fontSize: 14, lineHeight: 1.45 }}>{m.text}</div>
+            <div style={{ fontSize: 13.5, lineHeight: 1.45 }}>{m.text}</div>
           </div>
         ))}
       </div>
 
-      {/* Input Bar */}
       <form
         onSubmit={handleSubmit}
         style={{
           display: 'flex',
           gap: 8,
-          padding: '16px 28px',
+          padding: '14px 28px',
           borderTop: '1px solid var(--border-grid)',
           background: 'var(--bg-surface)',
         }}
       >
         <input
           className="lk-input"
-          placeholder="Command your library (e.g. 'play bass tracks', 'stop after 20 minutes')..."
+          placeholder="Command LOWKEY (e.g. 'turn on slowed and reverb', 'add rain sound', 'play 120+ bpm')..."
           value={input}
           onChange={(e) => setInput(e.target.value)}
         />
         <button type="submit" className="lk-btn lk-btn-primary">
-          <Send size={14} /> RUN
+          <Send size={13} /> RUN
         </button>
       </form>
     </div>

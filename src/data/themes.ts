@@ -1,4 +1,11 @@
-import type { CustomStudioSettings, EQPresetName, ThemeId, ThemePreset } from '../types/music';
+import type {
+  AmbientState,
+  CustomStudioSettings,
+  EQPresetName,
+  FXState,
+  ThemeId,
+  ThemePreset,
+} from '../types/music';
 
 export const THEME_PRESETS: Record<ThemeId, ThemePreset> = {
   midnight: {
@@ -109,7 +116,9 @@ export const THEME_PRESETS: Record<ThemeId, ThemePreset> = {
 
 export const EQ_PRESETS: Record<Exclude<EQPresetName, 'Custom'>, [number, number, number, number, number]> = {
   Flat: [0, 0, 0, 0, 0],
-  'Bass Boost': [6.5, 3.5, 0, 1.0, 1.5],
+  'Laptop Speakers': [4.0, 2.0, 1.5, 2.5, 2.0],
+  'Earphones / IEM': [2.5, 0.5, -1.0, 2.0, 3.0],
+  'Bass Boost': [7.0, 4.0, 0, 1.0, 1.5],
   Vocal: [-2.0, 1.0, 4.5, 3.5, 1.0],
   Acoustic: [2.5, 1.5, 1.0, 2.5, 3.0],
   Classical: [3.0, 1.5, -1.0, 2.0, 4.0],
@@ -117,6 +126,21 @@ export const EQ_PRESETS: Record<Exclude<EQPresetName, 'Custom'>, [number, number
 };
 
 export const EQ_FREQUENCIES = [60, 230, 910, 3600, 14000] as const;
+
+export const DEFAULT_FX_STATE: FXState = {
+  reverbMix: 0,
+  bassExciter: 0,
+  tapeWarmth: 0,
+  vinylPitchLink: false,
+  playbackRate: 1.0,
+};
+
+export const DEFAULT_AMBIENT_STATE: AmbientState = {
+  rain: 0,
+  vinyl: 0,
+  tapeHiss: 0,
+  brownNoise: 0,
+};
 
 export const DEFAULT_STUDIO_SETTINGS: CustomStudioSettings = {
   themeId: 'midnight',
@@ -126,15 +150,13 @@ export const DEFAULT_STUDIO_SETTINGS: CustomStudioSettings = {
   bgOpacity: 0.22,
   bgBlur: 8,
   grainAmount: 0.08,
+  tactileClicks: true,
+  audiusApiKey: '',
   userName: 'Archivist',
   userHandle: '@lowkey.listener',
-  userBio: 'Local lossless archive. Zero algorithms.',
+  userBio: 'Local lossless archive. Live radio. Zero algorithms.',
 };
 
-/**
- * Computes relative luminance of a hex color and returns a safe scrim opacity
- * so text always clears WCAG AA contrast even against busy user backgrounds.
- */
 export function computeContrastGuardScrim(
   theme: ThemePreset,
   userOpacity: number

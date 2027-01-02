@@ -1,12 +1,20 @@
 import type {
+  AmbientState,
   CustomStudioSettings,
   EQState,
+  FXState,
   JournalEntry,
   ListeningEvent,
   Playlist,
+  RadioStation,
   Track,
+  TrackMarker,
 } from '../types/music';
-import { DEFAULT_STUDIO_SETTINGS } from '../data/themes';
+import {
+  DEFAULT_AMBIENT_STATE,
+  DEFAULT_FX_STATE,
+  DEFAULT_STUDIO_SETTINGS,
+} from '../data/themes';
 
 const DB_NAME = 'lowkey_vault_v1';
 const STORE_TRACKS = 'tracks';
@@ -21,7 +29,12 @@ export interface StoredTrackRecord {
   duration: number;
   format: string;
   fileSize?: number;
+  bpm?: number;
+  energy?: Track['energy'];
+  mood?: Track['mood'];
   lyrics: Track['lyrics'];
+  markers?: TrackMarker[];
+  waveformPeaks?: number[];
   addedAt: number;
   playCount: number;
   lastPlayedAt?: number;
@@ -70,6 +83,7 @@ export async function loadLocalTracksFromVault(): Promise<Track[]> {
 
     return records.map((r) => ({
       id: r.id,
+      source: 'local',
       title: r.title,
       artist: r.artist,
       album: r.album,
@@ -78,9 +92,14 @@ export async function loadLocalTracksFromVault(): Promise<Track[]> {
       duration: r.duration,
       format: r.format,
       fileSize: r.fileSize,
+      bpm: r.bpm,
+      energy: r.energy,
+      mood: r.mood,
       artworkUrl: r.artworkDataUrl,
       audioUrl: URL.createObjectURL(r.audioBlob),
       lyrics: r.lyrics || [],
+      markers: r.markers || [],
+      waveformPeaks: r.waveformPeaks,
       isFavorite: r.isFavorite,
       addedAt: r.addedAt,
       playCount: r.playCount || 0,
@@ -107,7 +126,25 @@ export async function deleteTrackFromVault(id: string): Promise<void> {
 
 export async function updateVaultTrackMeta(
   id: string,
-  patch: Partial<Pick<StoredTrackRecord, 'isFavorite' | 'playCount' | 'lastPlayedAt' | 'lyrics'>>
+  patch: Partial<
+    Pick<
+      StoredTrackRecord,
+      | 'title'
+      | 'artist'
+      | 'album'
+      | 'year'
+      | 'genre'
+      | 'artworkDataUrl'
+      | 'isFavorite'
+      | 'playCount'
+      | 'lastPlayedAt'
+      | 'lyrics'
+      | 'markers'
+      | 'bpm'
+      | 'energy'
+      | 'waveformPeaks'
+    >
+  >
 ): Promise<void> {
   try {
     const db = await openVault();
@@ -135,6 +172,9 @@ const KEYS = {
   journal: 'lowkey_journal_v1',
   studio: 'lowkey_studio_v1',
   eq: 'lowkey_eq_v1',
+  fx: 'lowkey_fx_v2',
+  ambient: 'lowkey_ambient_v2',
+  radioFavs: 'lowkey_radio_favs_v2',
 };
 
 function readJson<T>(key: string, fallback: T): T {
@@ -170,6 +210,21 @@ export const localStore = {
       crossfadeSec: 0,
     }),
   saveEQ: (v: EQState) => localStorage.setItem(KEYS.eq, JSON.stringify(v)),
+
+  getFX: (): FXState => ({
+    ...DEFAULT_FX_STATE,
+    ...readJson<Partial<FXState>>(KEYS.fx, {}),
+  }),
+  saveFX: (v: FXState) => localStorage.setItem(KEYS.fx, JSON.stringify(v)),
+
+  getAmbient: (): AmbientState => ({
+    ...DEFAULT_AMBIENT_STATE,
+    ...readJson<Partial<AmbientState>>(KEYS.ambient, {}),
+  }),
+  saveAmbient: (v: AmbientState) => localStorage.setItem(KEYS.ambient, JSON.stringify(v)),
+
+  getRadioFavs: (): RadioStation[] => readJson<RadioStation[]>(KEYS.radioFavs, []),
+  saveRadioFavs: (v: RadioStation[]) => localStorage.setItem(KEYS.radioFavs, JSON.stringify(v)),
 
   wipeHistory: () => {
     localStorage.removeItem(KEYS.events);
